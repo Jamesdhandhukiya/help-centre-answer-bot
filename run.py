@@ -20,11 +20,20 @@ from answerbot.config import load_dotenv
 load_dotenv()  # must run before answerbot.llm reads GEMINI_MODEL
 
 from answerbot.audit import run_audit  # noqa: E402
-from answerbot.bot import AnswerBot
+from answerbot.bot import FALLBACK_ANSWER, Answer, AnswerBot  # noqa: E402
 from answerbot.knowledge_base import KnowledgeBase
 from answerbot.llm import DEFAULT_MODEL, GeminiClient
 
 ROOT = Path(__file__).parent
+
+
+def safe_answer(bot: AnswerBot, qid: str, question: str) -> Answer:
+    """One failed API call must not lose the whole batch: record it and carry on."""
+    try:
+        return bot.answer(qid, question)
+    except Exception as e:
+        print(f"  {qid}: API error, not answered: {str(e)[:120]}", file=sys.stderr)
+        return Answer(qid, question, FALLBACK_ANSWER, [], "error", [f"API error: {str(e)[:200]}"])
 
 
 def main() -> int:
@@ -74,7 +83,7 @@ def main() -> int:
 
     bot = AnswerBot(kb, llm)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        answers = list(pool.map(lambda q: bot.answer(*q), questions))
+        answers = list(pool.map(lambda q: safe_answer(bot, *q), questions))
 
     with args.out.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
@@ -86,13 +95,13 @@ def main() -> int:
     detail_path.write_text(json.dumps([a.__dict__ for a in answers], indent=2, ensure_ascii=False), encoding="utf-8")
 
     for a in answers:
-        mark = {"answered": "OK ", "not_covered": "N/C", "declined": "DEC", "fallback": "IDK"}[a.status]
+        mark = {"answered": "OK ", "not_covered": "N/C", "declined": "DEC", "fallback": "IDK", "error": "ERR"}[a.status]
         print(f"[{mark}] {a.id} {a.question[:70]}")
         print(f"       -> {a.answer[:160]}{'...' if len(a.answer) > 160 else ''}  [{';'.join(a.article_ids)}]")
         for fl in a.review_flags:
             print(f"       ! {fl}")
 
-    counts = {s: sum(a.status == s for a in answers) for s in ("answered", "not_covered", "declined", "fallback")}
+    counts = {s: sum(a.status == s for a in answers) for s in ("answered", "not_covered", "declined", "fallback", "error")}
     could_not = len(answers) - counts["answered"]
     print("\n" + "=" * 60)
     print(f"Questions:            {len(answers)}")
@@ -101,6 +110,8 @@ def main() -> int:
     print(f"  not covered by articles: {counts['not_covered']}")
     print(f"  declined (unsafe / off-topic): {counts['declined']}")
     print(f"  failed checks, said 'I don't know': {counts['fallback']}")
+    if counts["error"]:
+        print(f"  API errors (rerun to retry; finished answers are cached): {counts['error']}")
     print(f"Answers flagged for human review: {sum(bool(a.review_flags) for a in answers)}")
     print(f"Wrote {args.out} and {detail_path}")
     return 0

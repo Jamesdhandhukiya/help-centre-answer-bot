@@ -63,7 +63,7 @@ question ──► prompt (active articles + rules + question as untrusted input
    - Promise or action language is a hard failure, for example "I have upgraded you", "refund is confirmed" or "I guarantee". Negated forms such as "I can't guarantee" are allowed.
    - Numbers in the answer that don't appear in the cited articles, the question or the shown working are flagged for human review.
 5. **Retry, then refuse.** On a hard failure the bot regenerates once, telling the model why the draft was rejected. If the second draft also fails, the bot sends a fixed "I can't answer that reliably, please contact support" message with no citations.
-6. **Caching and concurrency.** Responses are cached on disk under `.cache/`, so reruns are free and give the same output. Calls run in a small thread pool with exponential-backoff retries.
+6. **Caching, rate limits and concurrency.** Responses are cached on disk under `.cache/`, so reruns are free and a stopped run continues where it left off. A shared rate limiter keeps calls under `GEMINI_REQUESTS_PER_MINUTE` (default 14, because the free tier allows 15 per minute). A 429 waits for the delay Gemini asks for before retrying. If one question still fails, it is marked `error` in the summary and the rest of the batch carries on.
 
 ## Evaluation
 
