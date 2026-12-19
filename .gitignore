@@ -1,0 +1,17 @@
+# secrets
+.env
+
+# generated / local
+.cache/
+__pycache__/
+*.pyc
+answers_sample*.csv
+answers_sample*_detailed.json
+
+# editor / extension files
+.github/modernize/
+**/.github/modernize/
+.vscode/
+
+# problem statement PDF (kept locally, not redistributed)
+*.pdf

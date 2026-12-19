@@ -1,0 +1,23 @@
+{
+  "_source": "Manually reviewed. Regenerate with `python run.py --reaudit` (one Gemini call) after the articles change, then review the result.",
+  "conflicts": [
+    {
+      "article_a": "A01",
+      "article_b": "A02",
+      "topic": "Plan speeds, prices and prepaid offer",
+      "detail": "A01: Basic 100 Mbps Rs 599, Plus 300 Mbps Rs 899, Max 1 Gbps Rs 1,499; 12-month prepay gives one month free. A02: Basic 50 Mbps Rs 499, Plus 200 Mbps Rs 799, Max 500 Mbps Rs 1,199; 12-month prepay gives two months free."
+    },
+    {
+      "article_a": "A08",
+      "article_b": "A09",
+      "topic": "Installation fee",
+      "detail": "A08: installation fee is Rs 500, waived if you prepay for 6 or 12 months. A09: one-time installation fee of Rs 1,000 applies to all new connections."
+    },
+    {
+      "article_a": "A28",
+      "article_b": "A29",
+      "topic": "Vacation mode",
+      "detail": "A28: pause up to 60 days a year at Rs 99 per month, set up in the app, not available during a prepaid period. A29: pause up to 30 days at a time at no charge, contact support 3 days before."
+    }
+  ]
+}

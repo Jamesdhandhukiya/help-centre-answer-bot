@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth Fibre · Help Assistant</title>
+<style>
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f9fafb; --ink: #111827; --ink-2: #374151; --muted: #6b7280;
+  --line: #e5e7eb; --brand: #ea580c; --brand-2: #c2410c; --brand-soft: #fff4ed; --brand-ring: #fed7aa;
+  --user: #1f2937; --user-ink: #ffffff; --mark: #fde68a;
+  --ok: #047857; --ok-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb; --no: #b91c1c; --no-bg: #fef2f2;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --radius: 14px;
+}
+[data-theme="dark"] {
+  --bg: #0b0f17; --panel: #121826; --panel-2: #172033; --ink: #f3f4f6; --ink-2: #d1d5db; --muted: #9ca3af;
+  --line: #243045; --brand: #fb923c; --brand-2: #fdba74; --brand-soft: #2a1a10; --brand-ring: #7c2d12;
+  --user: #2b3a55; --user-ink: #f9fafb; --mark: #78350f;
+  --ok: #34d399; --ok-bg: #062a20; --warn: #fbbf24; --warn-bg: #2a2108; --no: #f87171; --no-bg: #2c1010;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; }
+.icon { width: 18px; height: 18px; flex: none; }
+.app { display: grid; grid-template-columns: 290px 1fr 0; height: 100vh; transition: grid-template-columns .2s; }
+.app.sources-open { grid-template-columns: 290px 1fr 400px; }
+
+/* ---------- scrollbars (thin, themed, fade in on hover) ---------- */
+:root { --scroll: rgba(17,24,39,.16); --scroll-hover: rgba(17,24,39,.34); }
+[data-theme="dark"] { --scroll: rgba(255,255,255,.14); --scroll-hover: rgba(255,255,255,.30); }
+.qlist, #log, .panel-body, .composer textarea { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.qlist:hover, #log:hover, .panel-body:hover, .composer textarea:hover { scrollbar-color: var(--scroll) transparent; }
+.qlist::-webkit-scrollbar, #log::-webkit-scrollbar, .panel-body::-webkit-scrollbar, .composer textarea::-webkit-scrollbar { width: 8px; }
+.qlist::-webkit-scrollbar-track, #log::-webkit-scrollbar-track, .panel-body::-webkit-scrollbar-track, .composer textarea::-webkit-scrollbar-track { background: transparent; }
+.qlist::-webkit-scrollbar-thumb, #log::-webkit-scrollbar-thumb, .panel-body::-webkit-scrollbar-thumb, .composer textarea::-webkit-scrollbar-thumb {
+  background: transparent; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+.qlist:hover::-webkit-scrollbar-thumb, #log:hover::-webkit-scrollbar-thumb, .panel-body:hover::-webkit-scrollbar-thumb, .composer textarea:hover::-webkit-scrollbar-thumb { background-color: var(--scroll); }
+.qlist::-webkit-scrollbar-thumb:hover, #log::-webkit-scrollbar-thumb:hover, .panel-body::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-hover); }
+
+/* ---------- sidebar ---------- */
+.sidebar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; }
+.logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #f97316, #c2410c); display: grid; place-items: center; color: #fff; }
+.brand b { display: block; font-size: 15px; }
+.brand small { color: var(--muted); font-size: 12px; }
+.new-chat { margin: 0 14px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-weight: 600; }
+.new-chat:hover { border-color: var(--brand); color: var(--brand-2); }
+.side-label { padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.search { margin: 0 14px 8px; position: relative; }
+.search input { width: 100%; padding: 8px 10px 8px 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 13px; }
+.search input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+.search svg { position: absolute; left: 10px; top: 9px; width: 15px; height: 15px; color: var(--muted); }
+.qlist { flex: 1; overflow-y: auto; padding: 0 4px 8px 8px; margin-right: 4px; min-height: 0; scrollbar-gutter: stable; }
+.qitem { display: flex; gap: 8px; width: 100%; text-align: left; padding: 7px 10px; border: 0; background: none; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--ink-2); }
+.qitem:hover { background: var(--panel-2); color: var(--ink); }
+.qitem .qid { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; min-width: 28px; }
+.support { margin: 10px 14px 14px; padding: 14px; border-radius: 12px; background: var(--brand-soft); border: 1px solid var(--brand-ring); font-size: 13px; color: var(--ink-2); }
+.support b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 6px; }
+.support .line { display: flex; align-items: center; gap: 8px; }
+.support .line + .line { margin-top: 5px; }
+.support svg { width: 15px; height: 15px; color: var(--brand-2); flex: none; }
+.support a { color: var(--brand-2); font-weight: 600; text-decoration: none; }
+.group { padding: 10px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.qlist .empty-note { padding: 10px; font-size: 13px; color: var(--muted); }
+.help-note { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: flex-start; }
+.help-note svg { width: 16px; height: 16px; color: var(--brand-2); flex: none; margin-top: 2px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+.dot.on { background: #10b981; } .dot.off { background: #ef4444; }
+
+/* ---------- main ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.topbar h1 { margin: 0; font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; color: var(--ink-2); }
+.icon-btn:hover { border-color: var(--brand); color: var(--brand-2); }
+.menu-btn { display: none; }
+
+#log { flex: 1; overflow-y: auto; padding: 24px 20px 8px; scroll-behavior: smooth; }
+.thread { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+.empty { max-width: 780px; margin: 6vh auto 0; text-align: center; }
+.empty .logo { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px; }
+.empty h2 { margin: 0 0 6px; font-size: 24px; }
+.empty p { margin: 0 auto 24px; color: var(--muted); max-width: 520px; }
+.suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+.suggest button { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; box-shadow: var(--shadow); }
+.suggest button:hover { border-color: var(--brand); transform: translateY(-1px); }
+.suggest b { display: block; font-size: 13px; color: var(--brand-2); margin-bottom: 2px; }
+.suggest span { font-size: 14px; color: var(--ink-2); }
+
+.row-msg { display: flex; gap: 12px; align-items: flex-start; animation: rise .18s ease-out; }
+.row-msg.user { justify-content: flex-end; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.avatar { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #f97316, #c2410c); }
+.bubble { max-width: 84%; padding: 11px 15px; border-radius: var(--radius); word-wrap: break-word; }
+.user .bubble { background: var(--user); color: var(--user-ink); border-bottom-right-radius: 4px; white-space: pre-wrap; }
+.bot .bubble { background: var(--panel); border: 1px solid var(--line); border-top-left-radius: 4px; box-shadow: var(--shadow); }
+.bubble p { margin: 0; } .bubble p + p, .bubble p + ul, .bubble ul + p, .bubble p + ol, .bubble ol + p { margin-top: 8px; }
+.bubble ul, .bubble ol { margin: 4px 0; padding-left: 20px; }
+.bubble.error { border-color: var(--no); background: var(--no-bg); color: var(--no); }
+
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+.status svg { width: 13px; height: 13px; }
+.s-answered { background: var(--ok-bg); color: var(--ok); }
+.s-not_covered, .s-fallback { background: var(--warn-bg); color: var(--warn); }
+.s-declined { background: var(--no-bg); color: var(--no); }
+
+.help-note a { color: var(--brand-2); font-weight: 600; text-decoration: none; }
+.sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.sources .lbl { font-size: 12px; color: var(--muted); align-self: center; margin-right: 2px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+.chip:hover, .chip.active { border-color: var(--brand); background: var(--brand-soft); }
+.flags { margin-top: 8px; font-size: 12px; color: var(--warn); background: var(--warn-bg); padding: 6px 9px; border-radius: 8px; }
+.meta { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.meta .sp { flex: 1; }
+.meta button { border: 0; background: none; cursor: pointer; padding: 3px 5px; border-radius: 6px; color: var(--muted); display: inline-flex; }
+.meta button:hover { background: var(--panel-2); color: var(--ink); }
+.meta button.on { color: var(--brand-2); }
+.meta svg { width: 15px; height: 15px; }
+
+.typing .bubble { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); opacity: .35; animation: blink 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+.composer-wrap { padding: 10px 20px 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.composer { max-width: 780px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 8px 14px; box-shadow: var(--shadow); }
+.composer:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+.composer textarea { flex: 1; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: inherit; padding: 6px 0; max-height: 160px; min-height: 24px; }
+.send { width: 40px; height: 40px; border-radius: 11px; border: 0; background: var(--brand); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.send:hover { background: var(--brand-2); }
+.send:disabled { opacity: .4; cursor: default; }
+.hint { max-width: 780px; margin: 6px auto 0; display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+
+/* ---------- source panel ---------- */
+.panel { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; flex: 1; }
+.tab { border: 0; background: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tab.on { background: var(--brand-soft); color: var(--brand-2); }
+.panel-body { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; }
+.art h3 { margin: 0 0 4px; font-size: 17px; }
+.art .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.tag.cur { background: var(--ok-bg); color: var(--ok); }
+.tag.old { background: var(--no-bg); color: var(--no); }
+.art .body { font-size: 14px; color: var(--ink-2); }
+.art .body p { margin: 0 0 8px; } .art .body ul, .art .body ol { margin: 0 0 8px; padding-left: 20px; }
+.art mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+.art + .art { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.quote-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; display: flex; gap: 6px; align-items: center; }
+.quote-note i { width: 12px; height: 12px; background: var(--mark); border-radius: 3px; display: inline-block; }
+.alist .search { margin: 0 0 10px; }
+.aitem { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: none; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+.aitem:hover { background: var(--panel-2); border-color: var(--line); }
+.aitem .t { font-size: 13.5px; font-weight: 600; }
+.aitem .d { font-size: 12px; color: var(--muted); }
+.aitem.old .t { text-decoration: line-through; color: var(--muted); }
+.back { border: 0; background: none; color: var(--brand-2); cursor: pointer; padding: 0; margin-bottom: 12px; font-size: 13px; }
+.panel-empty { color: var(--muted); font-size: 14px; text-align: center; margin-top: 30px; }
+
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--user); color: var(--user-ink); padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+.banner { max-width: 780px; margin: 0 auto 14px; padding: 10px 14px; border-radius: 10px; background: var(--no-bg); color: var(--no); font-size: 13.5px; border: 1px solid var(--no); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .app, .app.sources-open { grid-template-columns: 290px 1fr; }
+  .panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(420px, 92vw); z-index: 20; box-shadow: -8px 0 24px rgba(0,0,0,.15); transform: translateX(100%); transition: transform .2s; }
+  .app.sources-open .panel { transform: none; }
+}
+@media (max-width: 760px) {
+  .app, .app.sources-open { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 290px; z-index: 30; transform: translateX(-100%); transition: transform .2s; box-shadow: 8px 0 24px rgba(0,0,0,.15); }
+  .app.side-open .sidebar { transform: none; }
+  .menu-btn { display: grid; }
+  .suggest { grid-template-columns: 1fr; }
+  .bubble { max-width: 92%; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><svg class="icon"><use href="#i-logo"/></svg></div>
+      <div><b>Hearth Fibre</b><small>Help Assistant</small></div>
+    </div>
+    <button class="new-chat" id="newChat"><svg class="icon"><use href="#i-plus"/></svg>New chat</button>
+    <div class="side-label">Common questions</div>
+    <div class="search"><svg><use href="#i-search"/></svg><input id="qsearch" placeholder="Search common questions..." aria-label="Search common questions"></div>
+    <div class="qlist" id="qlist"></div>
+    <div class="support">
+      <b>Prefer to talk to a person?</b>
+      <div class="line"><svg><use href="#i-phone"/></svg><span><a href="tel:18002004141">1800-200-4141</a> · 24 hours</span></div>
+      <div class="line"><svg><use href="#i-chat"/></svg><span>Chat in the Hearth app · 8 am – 10 pm</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <h1>Ask about your broadband</h1>
+      <button class="icon-btn" id="artBtn" title="Help centre" aria-label="Browse the help centre"><svg class="icon"><use href="#i-book"/></svg></button>
+      <button class="icon-btn" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode"><svg class="icon"><use href="#i-moon"/></svg></button>
+    </div>
+    <div id="log"><div class="thread" id="thread"></div></div>
+    <div class="composer-wrap">
+      <form class="composer" id="form">
+        <textarea id="q" rows="1" maxlength="2000" placeholder="Ask a question about plans, bills, Wi-Fi, moving..." aria-label="Your question"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send" disabled><svg class="icon"><use href="#i-send"/></svg></button>
+      </form>
+      <div class="hint"><span>Enter to send · Shift+Enter for a new line</span><span id="count">0 / 2000</span></div>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Sources">
+    <div class="panel-head">
+      <div class="tabs">
+        <button class="tab on" data-tab="sources">Article</button>
+        <button class="tab" data-tab="articles">Help centre</button>
+      </div>
+      <button class="icon-btn" id="closePanel" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $("#app"), thread = $("#thread"), log = $("#log"), q = $("#q"), send = $("#send");
+const STORE = "hearth-chat-v1";
+const STATUS = {
+  answered:    { label: "Answered from help centre", icon: "i-check" },
+  not_covered: { label: "Not covered by help centre", icon: "i-help" },
+  fallback:    { label: "Couldn't answer reliably", icon: "i-help" },
+  declined:    { label: "Declined", icon: "i-ban" },
+};
+const SUGGEST = [
+  ["Plans", "How much is the 300 Mbps plan?"],
+  ["Cancelling", "I lost the router. What will I be charged when I cancel?"],
+  ["Discounts", "My mother is 62 and on the Plus plan. What would she pay per month before tax with the discount?"],
+  ["Vacation mode", "Is vacation mode free?"],
+];
+const TOPICS = [
+  ["Plans & pricing", ["How much is the 300 Mbps plan?", "What speed does the Max plan give?", "Is there a data limit?",
+    "How many months free do I get if I prepay for a year?", "Is there a senior citizen discount?", "Is static IP available?"]],
+  ["Bills & payments", ["When is my bill due?", "What happens if I pay my bill late?", "How do I download my invoice?",
+    "Money was deducted but the app says payment failed. What now?", "What payment methods can I use?"]],
+  ["Wi-Fi & internet", ["What should I try first if my internet is slow?", "What does a blinking red LOS light mean?",
+    "Why is my Wi-Fi speed lower than my plan?", "How do I set up parental controls?", "How do I change my Wi-Fi password?"]],
+  ["New connection", ["Is Hearth Fibre available in my city?", "What documents do I need for a new connection?", "How much is the installation fee?"]],
+  ["Account changes", ["How do I change my plan?", "How does vacation mode work?", "I'm moving house. Can I shift my connection?",
+    "How do I transfer the connection to another name?", "How do I refer a friend?"]],
+  ["Cancelling & refunds", ["How do I cancel my connection?", "How long does a refund take?", "How do I get my router deposit back?"]],
+  ["Help & complaints", ["How do I raise a complaint?", "My complaint is not fixed after 7 days. What can I do?", "What time can I chat with support?"]],
+];
+let articles = {}, info = null, busy = false;
+let chat = JSON.parse(localStorage.getItem(STORE) || "[]");
+let panelState = { tab: "sources", msgIndex: null, articleId: null };
+
+/* ---------- helpers ---------- */
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else if (v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function icon(id, cls = "icon") { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", cls); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1600); }
+function save() { localStorage.setItem(STORE, JSON.stringify(chat)); }
+function scrollDown() { requestAnimationFrame(() => log.scrollTop = log.scrollHeight); }
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+
+// Inline text with **bold**, and optional highlight ranges, as DOM nodes (never innerHTML).
+function inline(text, quotes = []) {
+  const frag = document.createDocumentFragment();
+  const ranges = [];
+  for (const qt of quotes) {
+    const words = qt.toLowerCase().match(/[\p{L}\p{N}]+/gu);
+    if (!words || !words.length) continue;
+    const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\p{L}\\p{N}]+"), "giu");
+    let m; while ((m = re.exec(text))) ranges.push([m.index, m.index + m[0].length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) { const last = merged[merged.length - 1]; if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([...r]); }
+  let pos = 0;
+  const pushText = (t, marked) => {
+    t.split(/(\*\*[^*]+\*\*)/).forEach(part => {
+      if (!part) return;
+      const node = part.startsWith("**") && part.endsWith("**") ? h("b", {}, part.slice(2, -2)) : document.createTextNode(part);
+      frag.append(marked ? h("mark", {}, node) : node);
+    });
+  };
+  for (const [a, b] of merged) { pushText(text.slice(pos, a), false); pushText(text.slice(a, b), true); pos = b; }
+  pushText(text.slice(pos), false);
+  return frag;
+}
+// Tiny markdown: paragraphs, "- " bullets, "1. " numbered lists.
+function richText(text, quotes = []) {
+  const wrap = document.createDocumentFragment();
+  let list = null, listType = null;
+  for (const raw of text.split(/\n/)) {
+    const line = raw.trim();
+    const bullet = line.match(/^[-*•]\s+(.*)/), num = line.match(/^\d+[.)]\s+(.*)/);
+    if (bullet || num) {
+      const type = bullet ? "ul" : "ol";
+      if (!list || listType !== type) { list = h(type); listType = type; wrap.append(list); }
+      list.append(h("li", {}, inline((bullet || num)[1], quotes)));
+    } else {
+      list = null;
+      if (line) wrap.append(h("p", {}, inline(line, quotes)));
+    }
+  }
+  return wrap;
+}
+
+/* ---------- rendering ---------- */
+function renderStats() { return;
+  const bots = chat.filter(m => m.role === "bot" && m.status);
+  $("#stA").textContent = bots.filter(m => m.status === "answered").length;
+  $("#stN").textContent = bots.filter(m => m.status !== "answered").length;
+}
+function renderEmpty() {
+  return h("div", { class: "empty" },
+    h("div", { class: "logo" }, icon("i-logo", "icon")),
+    h("h2", {}, "How can we help today?"),
+    h("p", {}, "Ask about plans, bills, Wi-Fi, installation, moving or cancelling. Every answer links to the help article it comes from."),
+    info && !info.ready ? h("div", { class: "banner" }, "Our assistant is unavailable right now. Please call 1800-200-4141 and we'll be happy to help.") : null,
+    h("div", { class: "suggest" }, SUGGEST.map(([t, qq]) => h("button", { onclick: () => ask(qq) }, h("b", {}, t), h("span", {}, qq)))));
+}
+function renderMessage(m, i) {
+  if (m.role === "user") return h("div", { class: "row-msg user" }, h("div", { class: "bubble" }, m.text));
+  if (m.error) return h("div", { class: "row-msg bot" }, h("div", { class: "avatar" }, icon("i-logo", "icon")), h("div", { class: "bubble error" }, m.text));
+  const bubble = h("div", { class: "bubble" }, richText(m.text));
+  if (m.sources && m.sources.length) {
+    bubble.append(h("div", { class: "sources" }, h("span", { class: "lbl" }, "From our help articles:"),
+      m.sources.map(s => h("button", {
+        class: "chip" + (panelState.msgIndex === i && panelState.articleId === s.id ? " active" : ""),
+        title: "Read this article", onclick: () => openSources(i, s.id),
+      }, s.title))));
+  }
+  if (m.status && m.status !== "answered") bubble.append(h("div", { class: "help-note" }, icon("i-phone", ""),
+    h("span", {}, "Need more help? Our team can assist on ", h("a", { href: "tel:18002004141" }, "1800-200-4141"), " (24 hours) or in the Hearth app chat (8 am – 10 pm).")));
+  const meta = h("div", { class: "meta" },
+    h("span", {}, fmtTime(m.ts)),
+    h("span", { class: "sp" }),
+    h("button", { title: "Copy answer", onclick: () => { navigator.clipboard.writeText(m.text); toast("Copied"); } }, icon("i-copy", "")),
+    h("button", { title: "Helpful", class: m.vote === 1 ? "on" : "", onclick: () => vote(i, 1) }, icon("i-up", "")),
+    h("button", { title: "Not helpful", class: m.vote === -1 ? "on" : "", onclick: () => vote(i, -1) }, icon("i-down", "")));
+  return h("div", { class: "row-msg bot" }, h("div", { class: "avatar" }, icon("i-logo", "icon")), h("div", {}, bubble, meta));
+}
+function renderThread() {
+  thread.replaceChildren(...(chat.length ? chat.map(renderMessage) : [renderEmpty()]));
+  renderStats();
+}
+function vote(i, v) { chat[i].vote = chat[i].vote === v ? 0 : v; save(); renderThread(); if (chat[i].vote) toast("Thanks for the feedback"); }
+
+/* ---------- source panel ---------- */
+function articleView(a, quotes = []) {
+  const box = h("div", { class: "art" },
+    h("h3", {}, a.title),
+    h("div", { class: "sub" }, h("span", {}, `Last updated ${new Date(a.updated).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}`),
+    ),
+    h("div", { class: "body" }, richText(a.body, quotes)));
+  if (quotes.length) box.append(h("div", { class: "quote-note" }, h("i"), "Highlighted: the part that answers your question"));
+  return box;
+}
+function renderPanel() {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === panelState.tab));
+  const body = $("#panelBody");
+  if (panelState.tab === "sources") {
+    const m = chat[panelState.msgIndex];
+    if (!m || !m.sources || !m.sources.length) { body.replaceChildren(h("div", { class: "panel-empty" }, "Tap an article under an answer to read it here.")); return; }
+    const ordered = [...m.sources].sort((a, b) => (a.id === panelState.articleId ? -1 : b.id === panelState.articleId ? 1 : 0));
+    body.replaceChildren(...ordered.map(s => {
+      const a = articles[s.id] || { ...s, body: "", active: true };
+      const quotes = (m.evidence || []).filter(e => e.article_id === s.id).map(e => e.quote);
+      return articleView(a, quotes);
+    }));
+    body.scrollTop = 0;
+  } else if (panelState.articleId && panelState.tab === "articles") {
+    body.replaceChildren(h("button", { class: "back", onclick: () => { panelState.articleId = null; renderPanel(); } }, "← All articles"), articleView(articles[panelState.articleId]));
+  } else {
+    const input = h("input", { placeholder: "Search the help centre...", "aria-label": "Search the help centre" });
+    const list = h("div");
+    const draw = () => {
+      const f = input.value.toLowerCase();
+      list.replaceChildren(...Object.values(articles)
+        .filter(a => a.active && (!f || (a.title + " " + a.body).toLowerCase().includes(f)))
+        .map(a => h("button", { class: "aitem" + (a.active ? "" : " old"), onclick: () => { panelState.articleId = a.id; renderPanel(); } },
+          h("div", { class: "t" }, a.title),
+          h("div", { class: "d" }, a.body.split("\n").find(l => l.trim()).replace(/^[-*\d.]+\s*/, "").slice(0, 90) + "…"))));
+    };
+    input.oninput = draw; draw();
+    body.replaceChildren(h("div", { class: "alist" }, h("div", { class: "search" }, icon("i-search", ""), input), list));
+  }
+}
+function openSources(i, id) { panelState = { tab: "sources", msgIndex: i, articleId: id }; app.classList.add("sources-open"); renderPanel(); renderThread(); }
+function openArticles() { panelState = { tab: "articles", msgIndex: panelState.msgIndex, articleId: null }; app.classList.add("sources-open"); renderPanel(); }
+
+/* ---------- asking ---------- */
+async function ask(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  app.classList.remove("side-open");
+  busy = true; send.disabled = true;
+  chat.push({ role: "user", text, ts: Date.now() }); save(); renderThread();
+  const started = Date.now();
+  const secs = h("span", {}, "0s");
+  const typing = h("div", { class: "row-msg bot typing" }, h("div", { class: "avatar" }, icon("i-logo", "icon")),
+    h("div", { class: "bubble" }, h("span", { class: "dots" }, h("i"), h("i"), h("i")), "Checking the help centre... ", secs));
+  thread.append(typing); scrollDown();
+  const tick = setInterval(() => secs.textContent = Math.round((Date.now() - started) / 1000) + "s", 1000);
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text }) });
+    const d = await r.json();
+    if (r.ok) chat.push({ role: "bot", text: d.answer, status: d.status, sources: d.sources, evidence: d.evidence, flags: d.review_flags, seconds: d.seconds, attempts: d.attempts, ts: Date.now() });
+    else chat.push({ role: "bot", error: true, text: d.error || "Something went wrong.", ts: Date.now() });
+  } catch {
+    chat.push({ role: "bot", error: true, text: "Can't reach the server. Is app.py still running?", ts: Date.now() });
+  } finally {
+    clearInterval(tick); busy = false; save(); renderThread(); scrollDown(); updateSend(); q.focus();
+  }
+}
+function updateSend() { send.disabled = busy || !q.value.trim(); $("#count").textContent = `${q.value.length} / 2000`; }
+function autosize() { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 160) + "px"; }
+
+$("#form").onsubmit = e => { e.preventDefault(); const t = q.value; q.value = ""; autosize(); updateSend(); ask(t); };
+q.oninput = () => { autosize(); updateSend(); };
+q.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#form").requestSubmit(); } };
+$("#newChat").onclick = () => { if (busy) return; chat = []; save(); panelState = { tab: "sources", msgIndex: null, articleId: null }; app.classList.remove("sources-open", "side-open"); renderThread(); q.focus(); };
+$("#closePanel").onclick = () => { app.classList.remove("sources-open"); panelState.msgIndex = null; renderThread(); };
+$("#artBtn").onclick = () => app.classList.contains("sources-open") && panelState.tab === "articles" ? app.classList.remove("sources-open") : openArticles();
+$("#menuBtn").onclick = () => app.classList.toggle("side-open");
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { panelState.tab = t.dataset.tab; if (t.dataset.tab === "articles") panelState.articleId = null; renderPanel(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") app.classList.remove("sources-open", "side-open"); });
+
+function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("hearth-theme", t); $("#themeBtn").replaceChildren(icon(t === "dark" ? "i-sun" : "i-moon")); }
+$("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+setTheme(localStorage.getItem("hearth-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+/* ---------- boot ---------- */
+async function boot() {
+  renderThread();
+  const qlist = $("#qlist");
+  const drawQ = () => {
+    const f = $("#qsearch").value.toLowerCase().trim();
+    const out = [];
+    for (const [topic, qs] of TOPICS) {
+      const hits = qs.filter(x => !f || (topic + " " + x).toLowerCase().includes(f));
+      if (!hits.length) continue;
+      out.push(h("div", { class: "group" }, topic), ...hits.map(x => h("button", { class: "qitem", onclick: () => ask(x) }, x)));
+    }
+    if (!out.length && f) out.push(h("button", { class: "qitem", onclick: () => { ask($("#qsearch").value); $("#qsearch").value = ""; drawQ(); } }, `Ask: "${$("#qsearch").value.trim()}"`));
+    qlist.replaceChildren(...out);
+  };
+  $("#qsearch").oninput = drawQ; drawQ();
+  try {
+    const [i, arts] = await Promise.all(["/api/info", "/api/articles"].map(u => fetch(u).then(r => r.json())));
+    info = i; articles = Object.fromEntries(arts.map(a => [a.id, a]));
+    renderThread(); renderPanel();
+  } catch {
+    info = { ready: false }; renderThread();
+  }
+  q.focus();
+}
+boot();
+</script>
+</body>
+</html>
