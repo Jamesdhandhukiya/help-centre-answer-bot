@@ -11,7 +11,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -42,7 +44,9 @@ class State:
         self.lock = threading.Lock()
         self.counter = 0
         try:
-            llm = GeminiClient(model=model, cache_dir=ROOT / ".cache")
+            # Vercel's filesystem is read-only except /tmp.
+            cache_dir = Path(tempfile.gettempdir()) / "answerbot-cache" if os.environ.get("VERCEL") else ROOT / ".cache"
+            llm = GeminiClient(model=model, cache_dir=cache_dir)
         except RuntimeError as e:
             self.setup_error = str(e) + " - add it to the .env file in the project folder and restart app.py."
             llm = None
@@ -143,6 +147,12 @@ def make_handler(state: State):
     return Handler
 
 
+# Vercel entry point: its Python runtime looks for a top-level `handler` class
+# (a BaseHTTPRequestHandler subclass). Local runs still use main() below.
+_state = State(DEFAULT_MODEL)
+handler = make_handler(_state)
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--host", default="127.0.0.1")
@@ -151,7 +161,7 @@ def main() -> int:
     p.add_argument("--no-browser", action="store_true", help="don't open the browser automatically")
     args = p.parse_args()
 
-    state = State(args.model)
+    state = _state if args.model == DEFAULT_MODEL else State(args.model)
     if state.setup_error:
         print(f"warning: {state.setup_error}", file=sys.stderr)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(state))
