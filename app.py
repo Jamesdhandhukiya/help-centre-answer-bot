@@ -150,7 +150,10 @@ def make_handler(state: State):
 # Vercel entry point: its Python runtime looks for a top-level `handler` class
 # (a BaseHTTPRequestHandler subclass). Local runs still use main() below.
 _state = State(DEFAULT_MODEL)
-handler = make_handler(_state)
+
+
+class handler(make_handler(_state)):
+    """Vercel entry point (literal class so static detection finds it)."""
 
 
 def main() -> int:
